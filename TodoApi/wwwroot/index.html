@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .add-todo-form {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            height: 80px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #51cf66 0%, #40c057 100%);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 5px 15px rgba(81, 207, 102, 0.3);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #ff8f00 100%);
+        }
+
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.3);
+        }
+
+        .todos-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .todo-item {
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .todo-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .todo-item.completed {
+            background: #f8f9fa;
+            border-color: #28a745;
+        }
+
+        .todo-item.completed::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #28a745, #20c997);
+        }
+
+        .todo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .todo-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .todo-item.completed .todo-title {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+
+        .todo-description {
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        .todo-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .todo-actions .btn {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status-completed {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #28a745;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state img {
+            width: 120px;
+            opacity: 0.5;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .todo-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .todo-actions {
+                margin-top: 10px;
+                width: 100%;
+            }
+            
+            .todo-actions .btn {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Todo App</h1>
+            <p>Manage your tasks efficiently with this simple todo application</p>
+        </div>
+        
+        <div class="content">
+            <div id="message-container"></div>
+            
+            <!-- Add Todo Form -->
+            <div class="add-todo-form">
+                <h3 style="margin-bottom: 20px; color: #333;">➕ Add New Task</h3>
+                <form id="add-todo-form">
+                    <div class="form-group">
+                        <label for="title">Task Title *</label>
+                        <input type="text" id="title" name="title" required maxlength="200" 
+                               placeholder="Enter task title...">
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Description (Optional)</label>
+                        <textarea id="description" name="description" maxlength="1000" 
+                                  placeholder="Enter task description..."></textarea>
+                    </div>
+                    <button type="submit" class="btn">Add Task</button>
+                </form>
+            </div>
+            
+            <!-- Todos List -->
+            <div class="todos-section">
+                <h2>📋 Your Tasks</h2>
+                <div id="todos-container">
+                    <div class="loading">Loading your tasks...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration - Update this URL to match your API server
+        const API_BASE_URL = 'http://localhost:5196/api/todos'; // Change port if needed
+        
+        // DOM Elements
+        const addTodoForm = document.getElementById('add-todo-form');
+        const todosContainer = document.getElementById('todos-container');
+        const messageContainer = document.getElementById('message-container');
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            loadTodos();
+            setupEventListeners();
+        });
+        
+        // Set up event listeners
+        function setupEventListeners() {
+            addTodoForm.addEventListener('submit', handleAddTodo);
+        }
+        
+        // Show message to user
+        function showMessage(message, type = 'info') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type === 'error' ? 'error' : 'success';
+            messageDiv.textContent = message;
+            messageContainer.innerHTML = '';
+            messageContainer.appendChild(messageDiv);
+            
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 3000);
+        }
+        
+        // Load all todos from API
+        async function loadTodos() {
+            try {
+                const response = await fetch(API_BASE_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const todos = await response.json();
+                displayTodos(todos);
+            } catch (error) {
+                console.error('Error loading todos:', error);
+                todosContainer.innerHTML = '<div class="error">Failed to load tasks. Please check if the API is running.</div>';
+            }
+        }
+        
+        // Display todos in the UI
+        function displayTodos(todos) {
+            if (!todos || todos.length === 0) {
+                todosContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h3>🎉 No tasks yet!</h3>
+                        <p>Add your first task above to get started.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const todosHTML = todos.map(todo => `
+                <div class="todo-item ${todo.isCompleted ? 'completed' : ''}" data-id="${todo.id}">
+                    <div class="todo-header">
+                        <div>
+                            <div class="todo-title">${escapeHtml(todo.title)}</div>
+                            <span class="status-badge ${todo.isCompleted ? 'status-completed' : 'status-pending'}">
+                                ${todo.isCompleted ? '✅ Completed' : '⏳ Pending'}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    ${todo.description ? `<div class="todo-description">${escapeHtml(todo.description)}</div>` : ''}
+                    
+                    <div class="todo-meta">
+                        <div>
+                            <strong>Created:</strong> ${formatDate(todo.createdDate)}
+                            ${todo.updatedDate ? `<br><strong>Updated:</strong> ${formatDate(todo.updatedDate)}` : ''}
+                        </div>
+                        <div class="todo-actions">
+                            ${!todo.isCompleted ? `
+                                <button class="btn btn-success" onclick="completeTodo(${todo.id})">
+                                    ✓ Complete
+                                </button>
+                            ` : `
+                                <button class="btn btn-warning" onclick="uncompleteTodo(${todo.id})" style="background: linear-gradient(135deg, #ffc107 0%, #ff8f00 100%);">
+                                    ↶ Mark Incomplete
+                                </button>
+                            `}
+                            <button class="btn btn-danger" onclick="deleteTodo(${todo.id})">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            todosContainer.innerHTML = todosHTML;
+        }
+        
+        // Handle add todo form submission
+        async function handleAddTodo(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(addTodoForm);
+            const todoData = {
+                title: formData.get('title').trim(),
+                description: formData.get('description').trim() || null
+            };
+            
+            if (!todoData.title) {
+                showMessage('Please enter a task title', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(API_BASE_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(todoData)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                }
+                
+                const newTodo = await response.json();
+                showMessage(`Task "${newTodo.title}" added successfully!`, 'success');
+                addTodoForm.reset();
+                loadTodos(); // Reload todos to show the new one
+                
+            } catch (error) {
+                console.error('Error adding todo:', error);
+                showMessage('Failed to add task. Please try again.', 'error');
+            }
+        }
+        
+        // Complete a todo
+        async function completeTodo(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/${id}/complete`, {
+                    method: 'PATCH'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const updatedTodo = await response.json();
+                showMessage(`Task "${updatedTodo.title}" marked as completed!`, 'success');
+                loadTodos(); // Reload todos to show the update
+                
+            } catch (error) {
+                console.error('Error completing todo:', error);
+                showMessage('Failed to complete task. Please try again.', 'error');
+            }
+        }
+        
+        // Mark a todo as incomplete
+        async function uncompleteTodo(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ isCompleted: false })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const updatedTodo = await response.json();
+                showMessage(`Task "${updatedTodo.title}" marked as incomplete!`, 'success');
+                loadTodos(); // Reload todos to show the update
+                
+            } catch (error) {
+                console.error('Error marking todo as incomplete:', error);
+                showMessage('Failed to mark task as incomplete. Please try again.', 'error');
+            }
+        }
+        
+        // Delete a todo
+        async function deleteTodo(id) {
+            if (!confirm('Are you sure you want to delete this task?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                showMessage('Task deleted successfully!', 'success');
+                loadTodos(); // Reload todos to remove the deleted one
+                
+            } catch (error) {
+                console.error('Error deleting todo:', error);
+                showMessage('Failed to delete task. Please try again.', 'error');
+            }
+        }
+        
+        // Utility function to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Format date for display
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+    </script>
+</body>
+</html>
