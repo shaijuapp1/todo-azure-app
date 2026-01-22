@@ -333,7 +333,10 @@
 
     <script>
         // API Configuration - Update this URL to match your API server
-        const API_BASE_URL = 'http://localhost:5196/api/todos'; // Change port if needed
+        const API_BASE_URL = window.location.origin + '/api/todos'; // Uses same domain as frontend
+        
+        // For local development, uncomment the line below:
+        // const API_BASE_URL = 'http://localhost:5196/api/todos';
         
         // DOM Elements
         const addTodoForm = document.getElementById('add-todo-form');

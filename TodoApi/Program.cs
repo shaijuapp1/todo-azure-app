@@ -26,6 +26,24 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowCredentials();
     });
+    
+    // Production policy - more restrictive
+    options.AddPolicy("Production", policy =>
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            policy.SetIsOriginAllowed(origin => true)
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials();
+        }
+        else
+        {
+            policy.WithOrigins("https://your-domain.com") // Replace with your domain
+                  .AllowAnyMethod()
+                  .AllowAnyHeader();
+        }
+    });
 });
 
 // Add Swagger/OpenAPI services
@@ -74,8 +92,15 @@ app.UseHttpsRedirection();
 app.UseDefaultFiles(); // Serves index.html as default
 app.UseStaticFiles();
 
-// Enable CORS - use the more permissive policy for development
-app.UseCors("AllowFileUrls");
+// Enable CORS - use appropriate policy based on environment
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("AllowFileUrls");
+}
+else
+{
+    app.UseCors("AllowAll"); // For production, you might want to be more restrictive
+}
 
 // Map controllers
 app.MapControllers();
