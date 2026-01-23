@@ -1,6 +1,21 @@
 using TodoApi.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+// Create builder with optimized configuration for containers
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = Directory.GetCurrentDirectory()
+});
+
+// Disable file watchers in production to avoid inotify limits
+if (builder.Environment.IsProduction())
+{
+    builder.Configuration.Sources.Clear();
+    builder.Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: false);
+    builder.Configuration.AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: false);
+    builder.Configuration.AddEnvironmentVariables();
+    builder.Configuration.AddCommandLine(args);
+}
 
 // Add services to the container
 builder.Services.AddControllers();
