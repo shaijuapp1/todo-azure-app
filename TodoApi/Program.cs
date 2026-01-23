@@ -29,7 +29,12 @@ builder.Services.AddDbContext<TodoDbContext>(options =>
     if (string.IsNullOrEmpty(connectionString))
     {
         // Fallback to environment variable for Render deployment
-        connectionString = Environment.GetEnvironmentVariable("DATABASE_URL");
+        var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
+        if (!string.IsNullOrEmpty(databaseUrl))
+        {
+            // Convert PostgreSQL URL format to Npgsql connection string format
+            connectionString = ConvertPostgreSqlUrlToConnectionString(databaseUrl);
+        }
     }
     
     // Debug logging to help troubleshoot
@@ -170,6 +175,39 @@ using (var scope = app.Services.CreateScope())
         logger.LogError(ex, "An error occurred while creating the database.");
         throw;
     }
+}
+
+// Helper function to convert PostgreSQL URL to Npgsql connection string
+static string ConvertPostgreSqlUrlToConnectionString(string databaseUrl)
+{
+    var uri = new Uri(databaseUrl);
+    var connectionStringBuilder = new System.Text.StringBuilder();
+    
+    connectionStringBuilder.Append($"Host={uri.Host}");
+    
+    if (uri.Port != -1)
+    {
+        connectionStringBuilder.Append($";Port={uri.Port}");
+    }
+    
+    connectionStringBuilder.Append($";Database={uri.LocalPath.Substring(1)}"); // Remove leading slash
+    
+    if (!string.IsNullOrEmpty(uri.UserInfo))
+    {
+        var userInfo = uri.UserInfo.Split(':');
+        if (userInfo.Length > 0)
+        {
+            connectionStringBuilder.Append($";Username={userInfo[0]}");
+        }
+        if (userInfo.Length > 1)
+        {
+            connectionStringBuilder.Append($";Password={userInfo[1]}");
+        }
+    }
+    
+    connectionStringBuilder.Append(";SSL Mode=Require;Trust Server Certificate=true");
+    
+    return connectionStringBuilder.ToString();
 }
 
 app.Run();
