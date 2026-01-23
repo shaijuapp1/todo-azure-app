@@ -15,7 +15,7 @@ public class DatabaseTodoService : ITodoService
         _logger = logger;
     }
 
-    public async Task<IEnumerable<Todo>> GetAllAsync()
+    public async Task<IEnumerable<Todo>> GetAllTodosAsync()
     {
         try
         {
@@ -29,7 +29,7 @@ public class DatabaseTodoService : ITodoService
         }
     }
 
-    public async Task<Todo?> GetByIdAsync(int id)
+    public async Task<Todo?> GetTodoByIdAsync(int id)
     {
         try
         {
@@ -43,7 +43,7 @@ public class DatabaseTodoService : ITodoService
         }
     }
 
-    public async Task<Todo> CreateAsync(CreateTodoDto createTodoDto)
+    public async Task<Todo> CreateTodoAsync(CreateTodoDto createTodoDto)
     {
         try
         {
@@ -71,7 +71,7 @@ public class DatabaseTodoService : ITodoService
         }
     }
 
-    public async Task<Todo?> UpdateAsync(int id, UpdateTodoDto updateTodoDto)
+    public async Task<Todo?> UpdateTodoAsync(int id, UpdateTodoDto updateTodoDto)
     {
         try
         {
@@ -84,9 +84,9 @@ public class DatabaseTodoService : ITodoService
                 return null;
             }
 
-            todo.Title = updateTodoDto.Title;
-            todo.Description = updateTodoDto.Description ?? string.Empty;
-            todo.IsCompleted = updateTodoDto.IsCompleted;
+            todo.Title = updateTodoDto.Title ?? todo.Title;
+            todo.Description = updateTodoDto.Description ?? todo.Description;
+            todo.IsCompleted = updateTodoDto.IsCompleted ?? todo.IsCompleted;
             todo.UpdatedDate = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -101,7 +101,7 @@ public class DatabaseTodoService : ITodoService
         }
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteTodoAsync(int id)
     {
         try
         {
@@ -123,34 +123,6 @@ public class DatabaseTodoService : ITodoService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error deleting todo with id {Id}", id);
-            throw;
-        }
-    }
-
-    public async Task<Todo?> ToggleCompleteAsync(int id)
-    {
-        try
-        {
-            _logger.LogInformation("Toggling completion status for todo with id {Id}", id);
-            
-            var todo = await _context.Todos.FindAsync(id);
-            if (todo == null)
-            {
-                _logger.LogWarning("Todo with id {Id} not found for toggle", id);
-                return null;
-            }
-
-            todo.IsCompleted = !todo.IsCompleted;
-            todo.UpdatedDate = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
-            
-            _logger.LogInformation("Toggled todo with id {Id} to {Status}", id, todo.IsCompleted ? "completed" : "incomplete");
-            return todo;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error toggling todo with id {Id}", id);
             throw;
         }
     }
