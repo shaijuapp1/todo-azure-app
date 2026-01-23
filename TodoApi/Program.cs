@@ -1,4 +1,6 @@
 using TodoApi.Services;
+using TodoApi.Data;
+using Microsoft.EntityFrameworkCore;
 
 // Create builder with optimized configuration for containers
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -20,8 +22,26 @@ if (builder.Environment.IsProduction())
 // Add services to the container
 builder.Services.AddControllers();
 
-// Register our Todo service
-builder.Services.AddSingleton<ITodoService, InMemoryTodoService>();
+// Add Entity Framework and Database Context
+builder.Services.AddDbContext<TodoDbContext>(options =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrEmpty(connectionString))
+    {
+        // Fallback to environment variable for Render deployment
+        connectionString = Environment.GetEnvironmentVariable("DATABASE_URL");
+    }
+    
+    if (string.IsNullOrEmpty(connectionString))
+    {
+        throw new InvalidOperationException("No database connection string found. Please set CONNECTION_STRING or DATABASE_URL environment variable.");
+    }
+    
+    options.UseNpgsql(connectionString);
+});
+
+// Register our Todo service - Use Database service instead of InMemory
+builder.Services.AddScoped<ITodoService, DatabaseTodoService>();
 
 // Add CORS support
 builder.Services.AddCors(options =>
@@ -124,5 +144,24 @@ app.MapControllers();
 app.MapGet("/health", () => new { Status = "Healthy", Timestamp = DateTime.UtcNow })
     .WithName("HealthCheck")
     .WithTags("Health");
+
+// Ensure database is created and migrated
+using (var scope = app.Services.CreateScope())
+{
+    var context = scope.ServiceProvider.GetRequiredService<TodoDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    
+    try
+    {
+        logger.LogInformation("Ensuring database is created...");
+        await context.Database.EnsureCreatedAsync();
+        logger.LogInformation("Database is ready!");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "An error occurred while creating the database.");
+        throw;
+    }
+}
 
 app.Run();
