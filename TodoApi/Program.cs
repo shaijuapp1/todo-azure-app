@@ -32,6 +32,14 @@ builder.Services.AddDbContext<TodoDbContext>(options =>
         connectionString = Environment.GetEnvironmentVariable("DATABASE_URL");
     }
     
+    // Debug logging to help troubleshoot
+    var logger = LoggerFactory.Create(builder => builder.AddConsole()).CreateLogger("DatabaseSetup");
+    logger.LogInformation("Connection string from config: '{ConfigConnectionString}'", 
+        builder.Configuration.GetConnectionString("DefaultConnection") ?? "NULL");
+    logger.LogInformation("Connection string from environment: '{EnvConnectionString}'", 
+        Environment.GetEnvironmentVariable("DATABASE_URL") ?? "NULL");
+    logger.LogInformation("Final connection string length: {Length}", connectionString?.Length ?? 0);
+    
     if (string.IsNullOrEmpty(connectionString))
     {
         throw new InvalidOperationException("No database connection string found. Please set CONNECTION_STRING or DATABASE_URL environment variable.");
