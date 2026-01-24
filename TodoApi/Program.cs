@@ -26,31 +26,35 @@ builder.Services.AddControllers();
 builder.Services.AddDbContext<TodoDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-    if (string.IsNullOrEmpty(connectionString))
+    
+    // Debug logging to help troubleshoot
+    var logger = LoggerFactory.Create(builder => builder.AddConsole()).CreateLogger("DatabaseSetup");
+    
+    if (builder.Environment.IsDevelopment())
     {
-        // Fallback to environment variable for Render deployment
+        // Use SQLite for local development
+        logger.LogInformation("Using SQLite for local development: {ConnectionString}", connectionString);
+        options.UseSqlite(connectionString);
+    }
+    else
+    {
+        // Use PostgreSQL for production (Render)
         var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
         if (!string.IsNullOrEmpty(databaseUrl))
         {
             // Convert PostgreSQL URL format to Npgsql connection string format
             connectionString = ConvertPostgreSqlUrlToConnectionString(databaseUrl);
         }
+        
+        logger.LogInformation("Using PostgreSQL for production. Connection string length: {Length}", connectionString?.Length ?? 0);
+        
+        if (string.IsNullOrEmpty(connectionString))
+        {
+            throw new InvalidOperationException("No database connection string found. Please set DATABASE_URL environment variable for production.");
+        }
+        
+        options.UseNpgsql(connectionString);
     }
-    
-    // Debug logging to help troubleshoot
-    var logger = LoggerFactory.Create(builder => builder.AddConsole()).CreateLogger("DatabaseSetup");
-    logger.LogInformation("Connection string from config: '{ConfigConnectionString}'", 
-        builder.Configuration.GetConnectionString("DefaultConnection") ?? "NULL");
-    logger.LogInformation("Connection string from environment: '{EnvConnectionString}'", 
-        Environment.GetEnvironmentVariable("DATABASE_URL") ?? "NULL");
-    logger.LogInformation("Final connection string length: {Length}", connectionString?.Length ?? 0);
-    
-    if (string.IsNullOrEmpty(connectionString))
-    {
-        throw new InvalidOperationException("No database connection string found. Please set CONNECTION_STRING or DATABASE_URL environment variable.");
-    }
-    
-    options.UseNpgsql(connectionString);
 });
 
 // Register our Todo service - Use Database service instead of InMemory
@@ -66,8 +70,8 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader();
     });
     
-    // Additional policy specifically for file:// URLs
-    options.AddPolicy("AllowFileUrls", policy =>
+    // Development policy - very permissive for local development
+    options.AddPolicy("Development", policy =>
     {
         policy.SetIsOriginAllowed(origin => true) // Allow any origin including file://
               .AllowAnyMethod()
@@ -78,19 +82,14 @@ builder.Services.AddCors(options =>
     // Production policy - more restrictive
     options.AddPolicy("Production", policy =>
     {
-        if (builder.Environment.IsDevelopment())
-        {
-            policy.SetIsOriginAllowed(origin => true)
-                  .AllowAnyMethod()
-                  .AllowAnyHeader()
-                  .AllowCredentials();
-        }
-        else
-        {
-            policy.WithOrigins("https://your-domain.com") // Replace with your domain
-                  .AllowAnyMethod()
-                  .AllowAnyHeader();
-        }
+        policy.WithOrigins(
+                  "https://todo-azure-app.onrender.com", // Your Render app URL
+                  "http://localhost:5195",
+                  "http://localhost:3000"
+              )
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
@@ -143,11 +142,11 @@ app.UseStaticFiles();
 // Enable CORS - use appropriate policy based on environment
 if (app.Environment.IsDevelopment())
 {
-    app.UseCors("AllowFileUrls");
+    app.UseCors("Development");
 }
 else
 {
-    app.UseCors("AllowAll"); // For production, you might want to be more restrictive
+    app.UseCors("Production");
 }
 
 // Map controllers
